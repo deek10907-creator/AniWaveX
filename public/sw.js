@@ -1,5 +1,5 @@
 // Optimized Zero-Failure Offline Service Worker for AniWaveX PWA
-const CACHE_NAME = "aniwavex-offline-v3";
+const CACHE_NAME = "aniwavex-offline-v4";
 
 const PRECACHE_ASSETS = [
   "/",
@@ -10,8 +10,8 @@ const PRECACHE_ASSETS = [
   "/globe.svg"
 ];
 
-// Helper: Fast timeout race for network fetch
-function fetchWithTimeout(request, timeoutMs = 2000) {
+// Helper: Resilient timeout race for network fetch (8s headroom for cellular networks & cold starts)
+function fetchWithTimeout(request, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error("Network timeout"));
@@ -61,10 +61,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  // Skip chrome-extension, stream resolvers, Cloudflare challenge, and analytics
+  // Skip chrome-extension, internal API routes (/api/*), streaming video proxies, Cloudflare challenge, and analytics
   if (
     event.request.method !== "GET" ||
-    url.pathname.startsWith("/api/stream") ||
+    url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/_vercel") ||
     url.pathname.includes("challenge-platform") ||
     url.hostname.includes("analytics")
@@ -85,8 +85,8 @@ self.addEventListener("fetch", (event) => {
         }
 
         try {
-          // Fast 2s timeout so the user never gets stuck waiting
-          const response = await fetchWithTimeout(event.request, 2000);
+          // Resilient 8s timeout so slow cellular / serverless cold starts never prematurely fail
+          const response = await fetchWithTimeout(event.request, 8000);
           if (response && response.status === 200) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));

@@ -21,7 +21,7 @@ import {
   BookOpen,
   Camera
 } from "lucide-react";
-import Image from "next/image";
+import AnimeImage from "@/components/AnimeImage";
 import ImageSearchModal from "@/components/ImageSearchModal";
 import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 import { searchAnime, searchManga } from "@/lib/search-service";
@@ -418,11 +418,13 @@ export default function CommandPalette() {
                 >
                   {itemData && itemData.posterImage ? (
                     <div className="relative w-10 h-14 rounded-xl overflow-hidden bg-slate-800 shrink-0 border border-white/10">
-                      <Image
+                      <AnimeImage
                         src={itemData.posterImage}
                         alt={itemData.title}
                         fill
                         sizes="40px"
+                        targetWidth={80}
+                        quality={75}
                         className="object-cover"
                       />
                     </div>

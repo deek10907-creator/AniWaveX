@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import AnimeImage from "@/components/AnimeImage";
 import { Star, BookOpen } from "lucide-react";
 import { MangaItem } from "@/lib/manga/types";
 import MangaBookmarkButton from "@/components/manga/MangaBookmarkButton";
@@ -10,13 +10,13 @@ export default function MangaCard({ manga }: { manga: MangaItem }) {
       {/* Clickable Card Link */}
       <Link
         href={`/manga/${manga.id}`}
-        prefetch={true}
+        prefetch={false}
         className="flex flex-col flex-1 focus-visible:outline-none"
         aria-label={`Read ${manga.title}`}
       >
         <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-800">
           {manga.posterImage ? (
-            <Image
+            <AnimeImage
               src={manga.posterImage}
               alt={manga.title}
               fill

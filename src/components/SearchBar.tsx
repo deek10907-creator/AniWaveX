@@ -12,8 +12,7 @@ import {
   clearSearchHistory,
 } from "@/lib/search-history";
 import { searchAnime } from "@/lib/search-service";
-
-import Image from "next/image";
+import AnimeImage from "@/components/AnimeImage";
 
 // Custom hook for debouncing input
 function useDebounce<T>(value: T, delay: number): T {
@@ -278,11 +277,13 @@ export default function SearchBar() {
                 >
                   <div className="relative w-10 h-14 shrink-0 rounded-md overflow-hidden bg-slate-800">
                     {anime.posterImage ? (
-                      <Image 
+                      <AnimeImage 
                         src={anime.posterImage} 
                         alt={anime.title} 
                         fill
                         sizes="40px"
+                        targetWidth={80}
+                        quality={75}
                         className="object-cover"
                       />
                     ) : null}

@@ -273,7 +273,7 @@ export async function filterMangaList(options: MangaFilterOptions): Promise<Mang
     try {
       const res = await fetch(
         `https://kitsu.io/api/edge/manga?filter[subtype]=manhwa&sort=-userCount&page[limit]=${Math.min(limit, 20)}`,
-        { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(5000) }
+        { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(5000), next: { revalidate: 3600 } }
       );
       if (res.ok) {
         const d = await res.json();
@@ -296,7 +296,7 @@ export async function filterMangaList(options: MangaFilterOptions): Promise<Mang
     try {
       const res = await fetch(
         `https://kitsu.io/api/edge/manga?filter[subtype]=manhua&sort=-userCount&page[limit]=${Math.min(limit, 20)}`,
-        { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(5000) }
+        { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(5000), next: { revalidate: 3600 } }
       );
       if (res.ok) {
         const d = await res.json();
@@ -344,7 +344,7 @@ export async function filterMangaList(options: MangaFilterOptions): Promise<Mang
     try {
       const res = await fetch(
         `https://kitsu.io/api/edge/manga?filter[categories]=${encodeURIComponent(genre.toLowerCase())}&sort=-userCount&page[limit]=${Math.min(limit, 20)}`,
-        { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(5000) }
+        { headers: { Accept: 'application/vnd.api+json' }, signal: AbortSignal.timeout(5000), next: { revalidate: 3600 } }
       );
       if (res.ok) {
         const d = await res.json();

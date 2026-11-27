@@ -177,23 +177,25 @@ export async function GET(req: NextRequest) {
       return new NextResponse("Image exceeds maximum size limit", { status: 413 });
     }
 
-    const imageBuffer = await upstreamRes.arrayBuffer();
-    if (imageBuffer.byteLength > MAX_IMAGE_BYTES) {
-      return new NextResponse("Image exceeds maximum size limit", { status: 413 });
+    const responseHeaders: Record<string, string> = {
+      "Content-Type": contentType,
+      "Access-Control-Allow-Origin": "*",
+      // Long-lived immutable cache: 7 days browser, 30 days CDN edge, 1 day stale-while-revalidate.
+      // This ensures repeated manga-page requests hit the CDN edge, not Vercel Origin,
+      // keeping Fast Origin Transfer usage low.
+      "Cache-Control": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400, immutable",
+      "CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400, immutable",
+      "Vercel-CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400, immutable",
+    };
+
+    if (contentLength) {
+      responseHeaders["Content-Length"] = contentLength;
     }
 
-    return new NextResponse(imageBuffer, {
+    // Stream zero-copy web stream directly to avoid serverless memory spikes
+    return new NextResponse(upstreamRes.body, {
       status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Access-Control-Allow-Origin": "*",
-        // Long-lived immutable cache: 7 days browser, 30 days CDN edge, 1 day stale-while-revalidate.
-        // This ensures repeated manga-page requests hit the CDN edge, not Vercel Origin,
-        // keeping Fast Origin Transfer usage low.
-        "Cache-Control": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400, immutable",
-        "CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400, immutable",
-        "Vercel-CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400, immutable",
-      },
+      headers: responseHeaders,
     });
   } catch (err: any) {
     return new NextResponse(`Proxy fetch error: ${err.message}`, { status: 500 });
