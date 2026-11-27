@@ -15,6 +15,7 @@ interface EpisodesGridProps {
   onPlay?: (episode: Episode) => void;
   animeSlug?: string;
   animeId?: string | number;
+  animeTitle?: string;
   lastWatchedEpisode?: number | null;
 }
 
@@ -26,6 +27,7 @@ export default function EpisodesGrid({
   onPlay, 
   animeSlug, 
   animeId,
+  animeTitle,
   lastWatchedEpisode 
 }: EpisodesGridProps) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -34,6 +36,48 @@ export default function EpisodesGrid({
   const [hydratedTitles, setHydratedTitles] = useState<Record<number, string>>({});
   const [episodeProgressMap, setEpisodeProgressMap] = useState<Record<number, number>>({});
   const fetchedOffsetsRef = useRef<Set<number>>(new Set());
+  const prewarmedEpisodesRef = useRef<Set<number>>(new Set());
+  const hoverTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Pre-warm stream URL in background so video starts immediately upon clicking
+  const prewarmEpisodeStream = useCallback((epId: number) => {
+    if (!animeSlug || prewarmedEpisodesRef.current.has(epId)) return;
+    prewarmedEpisodesRef.current.add(epId);
+
+    const titleParam = animeTitle ? `&title=${encodeURIComponent(animeTitle)}` : "";
+    const anilistParam = animeId ? `&anilistId=${encodeURIComponent(animeId)}` : "";
+    fetch(`/api/stream?id=${encodeURIComponent(animeSlug)}&ep=${epId}${titleParam}${anilistParam}&audio=sub`, {
+      priority: "low",
+    }).catch(() => {});
+  }, [animeSlug, animeTitle, animeId]);
+
+  const handleEpisodeHoverStart = useCallback((epId: number) => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    // Debounce hover by 180ms to avoid firing on quick mouse swipes
+    hoverTimerRef.current = setTimeout(() => {
+      prewarmEpisodeStream(epId);
+    }, 180);
+  }, [prewarmEpisodeStream]);
+
+  const handleEpisodeHoverEnd = useCallback(() => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  }, []);
+
+  // Pre-warm default episode (first or last watched) after initial paint so click-to-play is instantaneous
+  useEffect(() => {
+    if (!activeEpisodeId && episodes && episodes.length > 0) {
+      const targetEpId = lastWatchedEpisode || episodes[0]?.id;
+      if (targetEpId) {
+        const timer = setTimeout(() => {
+          prewarmEpisodeStream(targetEpId);
+        }, 1200);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [activeEpisodeId, lastWatchedEpisode, episodes, prewarmEpisodeStream]);
 
   // Load episode watch progress from localStorage efficiently:
   // Instead of 500+ individual synchronous localStorage.getItem calls across all anime episodes,
@@ -329,6 +373,10 @@ export default function EpisodesGrid({
                 type="button"
                 key={episode.id}
                 onClick={() => onPlay?.(episode)}
+                onMouseEnter={() => handleEpisodeHoverStart(episode.id)}
+                onMouseLeave={handleEpisodeHoverEnd}
+                onFocus={() => handleEpisodeHoverStart(episode.id)}
+                onBlur={handleEpisodeHoverEnd}
                 aria-label={`Play Episode ${episode.id}: ${episode.title}`}
                 className={`group relative flex items-start text-left w-full p-4 sm:p-5 glass transition-all duration-300 rounded-2xl cursor-pointer overflow-hidden border focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400 focus-visible:border-cyan-400 focus-visible:scale-[1.02] focus-visible:z-20 ${
                   isActive 

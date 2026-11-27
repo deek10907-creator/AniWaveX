@@ -320,6 +320,7 @@ export default function AnimePageClient({
             }} 
             animeSlug={data.slug}
             animeId={data.animeId || data.id}
+            animeTitle={data.title}
             lastWatchedEpisode={lastWatchedEpisode}
           />
           

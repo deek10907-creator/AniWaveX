@@ -630,6 +630,41 @@ function MangaReaderContent({
     return () => observer.disconnect();
   }, [pages, readingMode]);
 
+  // Smart next-chapter background preloader:
+  // When reader reaches past halfway (or page 3) of current chapter,
+  // silently prefetch the next chapter page list and preload its first 3 images into the browser cache
+  const preloadedNextChapterRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!nextChapter?.id || pages.length === 0) return;
+    if (preloadedNextChapterRef.current === nextChapter.id) return;
+
+    // Trigger prefetch once user is past halfway (or page 3) of current chapter
+    const triggerThreshold = Math.max(3, Math.floor(pages.length * 0.5));
+    if (currentVisiblePage < triggerThreshold) return;
+
+    preloadedNextChapterRef.current = nextChapter.id;
+
+    // 1. Prefetch chapter page manifest from /api/manga/read
+    fetch(`/api/manga/read?chapterId=${encodeURIComponent(nextChapter.id)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        const nextPages = json?.data?.pages;
+        if (Array.isArray(nextPages) && nextPages.length > 0) {
+          // 2. Preload the first 3 images into browser cache so "Next Chapter" transition is instant
+          const pagesToPreload = nextPages.slice(0, 3);
+          pagesToPreload.forEach((p: any) => {
+            if (!p.imageUrl) return;
+            const refParam = p.referer ? `&referer=${encodeURIComponent(p.referer)}` : "";
+            const proxyUrl = `/api/image-proxy?url=${encodeURIComponent(p.imageUrl)}${refParam}`;
+            const img = new window.Image();
+            img.src = proxyUrl;
+          });
+        }
+      })
+      .catch(() => {});
+  }, [nextChapter?.id, pages.length, currentVisiblePage]);
+
   // Restore scroll to target page (Page Y) when opening chapter in Webtoon mode
   const hasRestoredPageRef = useRef(false);
 
