@@ -594,7 +594,7 @@ export default function JumpBackInRow() {
                 >
                   <Link
                     href={`/anime/${item.animeSlug || item.id}`}
-                    prefetch={true}
+                    prefetch={false}
                     className="relative aspect-[2/3] w-full overflow-hidden bg-slate-950 block focus:outline-none"
                   >
                     <AnimeImage
@@ -698,7 +698,7 @@ export default function JumpBackInRow() {
               >
                 <Link
                   href={`/manga/${item.id}`}
-                  prefetch={true}
+                  prefetch={false}
                   className="relative aspect-[2/3] w-full overflow-hidden bg-slate-950 block focus:outline-none"
                 >
                   <AnimeImage

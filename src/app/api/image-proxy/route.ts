@@ -187,9 +187,12 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": contentType,
         "Access-Control-Allow-Origin": "*",
+        // Long-lived immutable cache: 7 days browser, 30 days CDN edge, 1 day stale-while-revalidate.
+        // This ensures repeated manga-page requests hit the CDN edge, not Vercel Origin,
+        // keeping Fast Origin Transfer usage low.
         "Cache-Control": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400, immutable",
-        "CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400",
-        "Vercel-CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400",
+        "CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400, immutable",
+        "Vercel-CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400, immutable",
       },
     });
   } catch (err: any) {

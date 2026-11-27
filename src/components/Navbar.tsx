@@ -1,14 +1,10 @@
 import SearchBar from "./SearchBar";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
 import NavbarLinks from "./NavbarLinks";
 import NavbarActions from "./NavbarActions";
 import MobileSearchButton from "./MobileSearchButton";
 
-export default async function Navbar() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
+export default function Navbar() {
   return (
     <nav id="main-navbar" className="fixed top-0 left-0 w-full z-50 bg-[#0a0a0c]/95 backdrop-blur-xl border-b border-white/10 pt-[env(safe-area-inset-top,0px)] transition-all">
       <div className="tv-safe-container h-14 sm:h-16 tv:h-20 flex items-center justify-between">
@@ -33,7 +29,7 @@ export default async function Navbar() {
           {/* Mobile Search Overlay Trigger */}
           <MobileSearchButton />
 
-          <NavbarActions user={user} />
+          <NavbarActions />
         </div>
       </div>
     </nav>

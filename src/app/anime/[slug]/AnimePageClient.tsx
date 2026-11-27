@@ -51,7 +51,7 @@ export default function AnimePageClient({
 }) {
   const [activeEpisode, setActiveEpisode] = useState<any | null>(null);
   const [lastWatchedEpisode, setLastWatchedEpisode] = useState<number | null>(serverLastWatched ?? null);
-  const { user: authUser } = useAuth();
+  const { user: authUser, supabase } = useAuth();
   const currentUser = authUser || initialUser;
   const searchParams = useSearchParams();
   const [targetSeekSeconds, setTargetSeekSeconds] = useState<number | null>(() => {
@@ -197,6 +197,24 @@ export default function AnimePageClient({
     serverProgressSeconds,
     serverTotalSeconds,
   ]);
+
+  // Asynchronously query server watch history if user is authenticated and not yet found in local storage
+  useEffect(() => {
+    if (!lastWatchedEpisode && authUser && supabase && data?.slug) {
+      supabase
+        .from("watch_history")
+        .select("last_episode_watched, progress_seconds, total_seconds")
+        .eq("user_id", authUser.id)
+        .eq("anime_slug", data.slug)
+        .maybeSingle()
+        .then(({ data: hist }: any) => {
+          if (hist?.last_episode_watched) {
+            setLastWatchedEpisode(hist.last_episode_watched);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [authUser, supabase, data?.slug, lastWatchedEpisode]);
 
   // Listen for live episode updates from player or background sync
   useEffect(() => {

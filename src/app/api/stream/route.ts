@@ -693,8 +693,10 @@ async function multiProviderProbeEngine(
       resolve(isPlayableStream(formatted) ? formatted : null);
     };
 
-    // Dynamic global hard ceiling timeout (allow extra headroom for Hindi-to-Sub fallback resolution)
-    const timeoutCeilingMs = audio === 'hindi' ? 6500 : 5000;
+    // Dynamic global hard ceiling timeout
+    // - sub/dub: 3500ms is enough for healthy providers; circuit-breaker skips slow ones
+    // - hindi: 5500ms to allow CF Hindi Worker (2500ms) + local scraper fallback (3500ms) if needed
+    const timeoutCeilingMs = audio === 'hindi' ? 5500 : 3500;
     const globalTimeout = setTimeout(finishAndResolve, timeoutCeilingMs);
 
     const onProviderSuccess = (provider: string, result: ExtractedStreamResult, latencyMs = 0) => {
@@ -822,7 +824,8 @@ async function multiProviderProbeEngine(
           // Worker failure gracefully handled by fallback
         }
 
-        // Fallback: Only invoke local scraper on Vercel if the Cloudflare Worker failed or returned no sources
+        // Fallback: Only invoke local scraper on Vercel if the Cloudflare Worker failed or returned no sources.
+        // Timeout tightened to 2800ms (was 3500ms) to stay within the reduced 5500ms ceiling.
         if (!workerSucceeded && !isCompleted && gatheredResults.length === 0) {
           const localStartTime = Date.now();
           try {
@@ -830,7 +833,7 @@ async function multiProviderProbeEngine(
               title,
               parsedEp,
               masterController.signal,
-              3500
+              2800
             );
             if (res && res.sources.length > 0) {
               onProviderSuccess('hindi-local', res, Date.now() - localStartTime);
@@ -841,13 +844,14 @@ async function multiProviderProbeEngine(
         }
       })();
 
-      // t = 2200ms: If Hindi worker has no dub for this anime, load Japanese (sub) as fallback!
+      // t = 1800ms: If Hindi worker has no dub for this anime, load Japanese (sub) as fallback.
+      // Reduced from 2200ms so the sub-fallback providers have more time within the 5500ms ceiling.
       setTimeout(() => {
         if (!isCompleted && gatheredResults.length === 0) {
-          japFallbackProviders.forEach(p => tryProvider(p, 'sub', 2500));
+          japFallbackProviders.forEach(p => tryProvider(p, 'sub', 2000));
           tryLocalAnikoto(true);
         }
-      }, 2200);
+      }, 1800);
     } else {
       const allTier1 = ['reanime', 'justanime', 'anikoto'];
       const allTier2 = ['kaa', 'animegg', 'animenosub'];
@@ -855,17 +859,17 @@ async function multiProviderProbeEngine(
       const sortedTier1 = providerCircuitBreaker.sortProvidersByHealth(allTier1);
       const sortedTier2 = providerCircuitBreaker.sortProvidersByHealth(allTier2);
 
-      // t = 0ms: Launch Tier 1 providers sorted by health
-      sortedTier1.forEach(p => tryProvider(p, audio, 2500));
+      // t = 0ms: Launch Tier 1 providers sorted by health (2000ms timeout, down from 2500ms)
+      sortedTier1.forEach(p => tryProvider(p, audio, 2000));
 
       // t = 350ms: Launch Tier 2 providers in parallel without canceling Tier 1
       setTimeout(() => {
         if (!isCompleted) {
-          sortedTier2.forEach(p => tryProvider(p, audio, 2500));
+          sortedTier2.forEach(p => tryProvider(p, audio, 2000));
         }
       }, 350);
 
-      // t = 700ms: Local Anikoto resolver launched in parallel if needed
+      // t = 700ms: Local Anikoto resolver launched in parallel only if Tier 1+2 all miss
       setTimeout(() => {
         if (!isCompleted && gatheredResults.length === 0) {
           tryLocalAnikoto();
@@ -931,7 +935,7 @@ async function resolveStreamRaw(
       excludedProviders,
       targetProvider,
       maxProviders: 3,
-      gracePeriodMs: 2200,
+      gracePeriodMs: 1000,
     }
   );
 

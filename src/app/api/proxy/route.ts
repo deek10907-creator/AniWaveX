@@ -447,7 +447,8 @@ export async function GET(request: NextRequest) {
 
   // CRITICAL VERCEL FLUID CPU PRESERVATION:
   // Binary video segments (.ts, .m4s, .mp4) consume massive active streaming I/O time on Vercel serverless.
-  // Instantly redirect them (307 Temporary Redirect) to the Cloudflare Worker proxy so Vercel compute is never charged!
+  // Always redirect them (307 Temporary Redirect) to the Cloudflare Worker proxy so Vercel compute is never charged!
+  // We use the env-configured worker URL first, then unconditionally fall back to CLOUDFLARE_PROXY_FALLBACK.
   const isVideoSegment =
     targetUrl.pathname.endsWith(".ts") ||
     targetUrl.pathname.endsWith(".m4s") ||
@@ -455,10 +456,21 @@ export async function GET(request: NextRequest) {
     searchParams.has("segment");
 
   if (isVideoSegment) {
-    const workerUrl = process.env.NEXT_PUBLIC_PROXY_URL || process.env.STREAM_PROXY_URL || CLOUDFLARE_PROXY_FALLBACK;
-    if (workerUrl && !workerUrl.includes("/api/proxy")) {
+    // Resolve the CF Worker URL — always defined (env or hard-coded fallback), never /api/proxy itself
+    const rawWorkerUrl =
+      process.env.NEXT_PUBLIC_PROXY_URL ||
+      process.env.STREAM_PROXY_URL ||
+      CLOUDFLARE_PROXY_FALLBACK;
+
+    // Guard: only redirect to an external URL, never loop back into Vercel /api/proxy
+    const isExternalWorker =
+      rawWorkerUrl &&
+      rawWorkerUrl.startsWith("http") &&
+      !rawWorkerUrl.includes("/api/proxy");
+
+    if (isExternalWorker) {
       try {
-        const redirectDest = new URL(workerUrl.startsWith("http") ? workerUrl : `https://${workerUrl}`);
+        const redirectDest = new URL(rawWorkerUrl);
         redirectDest.searchParams.set("url", target);
         if (exp) redirectDest.searchParams.set("exp", exp);
         if (sig) redirectDest.searchParams.set("sig", sig);
@@ -474,7 +486,7 @@ export async function GET(request: NextRequest) {
           },
         });
       } catch {
-        // Fallback to in-process fetch if URL construction fails
+        // URL construction failed — fall through to in-process fetch as last resort
       }
     }
   }

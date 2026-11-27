@@ -63,7 +63,9 @@ export default function AnimeImage({
     );
   }
 
-  // Infer optimal responsive width based on sizes if not explicitly provided
+  // Infer optimal responsive width based on sizes if not explicitly provided.
+  // Not used for pre-optimized URLs (weserv.nl already handles sizing), but kept for
+  // cases where getOptimizedImageUrl() is called below.
   let computedWidth = targetWidth;
   if (!computedWidth && sizes) {
     if (sizes.includes("100vw")) {
@@ -73,9 +75,15 @@ export default function AnimeImage({
     }
   }
 
-  // Get edge-optimized WebP unless fallback is active
+  // Get edge-optimized WebP unless fallback is active.
+  // When the src is already an external pre-optimized URL (weserv.nl, dicebear, etc.)
+  // we pass it straight through so Next.js does NOT run a second transformation on top.
+  const isPreOptimized =
+    src.includes("images.weserv.nl") ||
+    src.includes("api.dicebear.com");
+
   const displaySrc = !useFallback
-    ? getOptimizedImageUrl(src, { width: computedWidth, quality, format: "webp" })
+    ? (isPreOptimized ? src : getOptimizedImageUrl(src, { width: computedWidth, quality, format: "webp" }))
     : src;
 
   const handleError = () => {
@@ -88,6 +96,15 @@ export default function AnimeImage({
     }
   };
 
+  // Skip Next.js image optimization when:
+  // - caller explicitly sets unoptimized
+  // - src is already pre-optimized by an external service (avoid double transformation)
+  // - src uses plain http (not https), which Next.js can't optimise without loaders
+  const shouldSkipOptimization =
+    unoptimized !== undefined
+      ? unoptimized
+      : isPreOptimized || displaySrc.includes("images.weserv.nl") || displaySrc.startsWith("http://");
+
   return (
     <Image
       src={displaySrc}
@@ -99,7 +116,7 @@ export default function AnimeImage({
       quality={quality}
       className={className}
       onError={handleError}
-      unoptimized={unoptimized !== undefined ? unoptimized : displaySrc.startsWith("http://")}
+      unoptimized={shouldSkipOptimization}
     />
   );
 }

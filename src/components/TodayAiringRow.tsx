@@ -265,7 +265,7 @@ export default function TodayAiringRow({ initialSchedule = [] }: TodayAiringRowP
               >
                 <Link
                   href={`/anime/${anime.slug}`}
-                  prefetch={true}
+                  prefetch={false}
                   className="group relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-cyan-500/60 transition-all duration-300 shadow-lg hover:shadow-[0_0_25px_rgba(6,182,212,0.25)] hover:scale-[1.02] flex flex-col focus-visible:ring-4 focus-visible:ring-cyan-400 focus-visible:outline-none"
                 >
                   {/* Poster Image */}

@@ -37,16 +37,13 @@ export default function Hero({
       {/* Background Image Container with Ambient Glow for Mobile Fitting */}
       {bgImage ? (
         <div className="absolute inset-0 overflow-hidden">
-          {/* Ambient blurred backdrop on mobile to prevent empty black edges on odd-aspect banners */}
-          <div className="absolute inset-0 sm:hidden">
-            <AnimeImage
-              src={bgImage}
-              alt={`${anime.title} ambient backdrop`}
-              fill
-              sizes="100vw"
-              className="object-cover blur-2xl opacity-40 scale-110"
-            />
-          </div>
+          {/* Ambient blurred backdrop on mobile — reuses the same optimized image already
+              loaded for the main banner below; CSS blur only, no extra image request. */}
+          <div
+            className="absolute inset-0 sm:hidden bg-cover bg-center blur-2xl opacity-40 scale-110"
+            style={{ backgroundImage: `url(${bgImage})` }}
+            aria-hidden="true"
+          />
           {/* Main Sharp Hero Banner */}
           <AnimeImage
             src={bgImage}
