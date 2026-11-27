@@ -1,6 +1,6 @@
 import { getMangaDetails, getMangaChapters } from "@/lib/manga/service";
 import Navbar from "@/components/Navbar";
-import Image from "next/image";
+import AnimeImage from "@/components/AnimeImage";
 import Link from "next/link";
 import { Star, BookOpen, ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -75,7 +75,7 @@ export default async function MangaDetailPage({
         </div>
 
         {manga.bannerImage ? (
-          <Image
+          <AnimeImage
             src={manga.bannerImage}
             alt={`${manga.title} official banner artwork`}
             fill
@@ -83,7 +83,7 @@ export default async function MangaDetailPage({
             priority
           />
         ) : manga.posterImage ? (
-          <Image
+          <AnimeImage
             src={manga.posterImage}
             alt={`${manga.title} cover art`}
             fill
@@ -97,7 +97,7 @@ export default async function MangaDetailPage({
         <div className="absolute bottom-6 left-4 sm:left-8 lg:left-12 max-w-[1720px] 2xl:max-w-[1920px] mx-auto flex items-end gap-6 z-10">
           <div className="relative w-28 sm:w-44 aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl border-2 border-white/20 shrink-0 hidden xs:block bg-slate-800">
             {manga.posterImage && (
-              <Image
+              <AnimeImage
                 src={manga.posterImage}
                 alt={`${manga.title} manga volume cover visual`}
                 fill

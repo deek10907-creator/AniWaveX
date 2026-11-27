@@ -355,8 +355,9 @@ async function fetchAnimeDataInternal(slug: string) {
     
     let allEpisodesData = includedEpisodes;
 
-    // If anime has more than the included episodes, fetch up to 100 in parallel batches of 20 (Kitsu maximum page[limit] is 20)
-    const targetEpisodes = Math.min(episodeCount || 100, 100);
+    // For initial page render, cap server-side episode batching to 40 episodes (2 sub-pages of 20 max)
+    // to prevent slow SSR waterfalls. Additional episode chunks are hydrated seamlessly on-demand by EpisodesGrid.
+    const targetEpisodes = Math.min(episodeCount || 40, 40);
     if (targetEpisodes > includedEpisodes.length) {
       try {
         const pageOffsets: number[] = [];

@@ -29,8 +29,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 1800; // 30-min ISR edge caching for weekly airing schedule
 
 export default async function AiringPage() {
   const airingAnime = await getUnifiedAiringSchedule();

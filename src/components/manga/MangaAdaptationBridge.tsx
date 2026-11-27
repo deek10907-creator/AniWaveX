@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import AnimeImage from "@/components/AnimeImage";
 import { BookOpen, ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
 import type { MangaAdaptation } from "@/lib/manga/types";
 
@@ -39,11 +39,13 @@ export default function MangaAdaptationBridge({
         <div className="flex items-center gap-3.5 sm:gap-5 flex-1 min-w-0">
           {manga.coverImage ? (
             <div className="relative w-14 sm:w-20 aspect-[2/3] shrink-0 rounded-xl overflow-hidden shadow-xl border border-emerald-500/30 bg-slate-900 group-hover:scale-105 group-hover:border-emerald-400/60 transition-transform duration-300">
-              <Image
+              <AnimeImage
                 src={manga.coverImage}
                 alt={`${displayTitle} manga cover visual`}
                 fill
                 sizes="(max-width: 640px) 56px, 80px"
+                targetWidth={160}
+                quality={80}
                 className="object-cover"
               />
             </div>
